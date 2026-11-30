@@ -20,14 +20,15 @@ test("player exposes blue-noise shuffle, Auto DJ, and policy settings", () => {
 test("Auto DJ mutates the visible queue rather than introducing a hidden playback order", () => {
   assert.match(app, /queue = blueNoiseReorderUpcoming\(queue, currentIndex/);
   assert.match(app, /renderQueue\(\)/);
-  assert.match(app, /if \(autoDjToggle\.checked\) rebalanceUpcomingQueue\(\)/);
+  assert.match(app, /if \(autoDjToggle\.checked\) \{?\s*rebalanceUpcomingQueue\(\)/);
   assert.doesNotMatch(app, /fetch\(/);
 });
 
 test("playback progression keeps the already-ordered visible tail without quadratic rebalancing", () => {
   const goNext = app.match(/async function goNext\(\)[\s\S]*?function moveQueueItem/)?.[0] ?? "";
   const ended =
-    app.match(/audio\.addEventListener\("ended"[\s\S]*?audio\.addEventListener\("error"/)?.[0] ?? "";
+    app.match(/audio\.addEventListener\("ended"[\s\S]*?audio\.addEventListener\("error"/)?.[0] ??
+    "";
 
   assert.match(goNext, /loadTrack\(index, \{ autoplay: true \}\)/);
   assert.doesNotMatch(goNext, /rebalanceUpcomingQueue/);

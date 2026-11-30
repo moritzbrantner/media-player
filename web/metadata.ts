@@ -26,7 +26,9 @@ function stripTrailingNulls(value) {
 }
 
 function decodeUtf16(bytes, bigEndian = false) {
-  if (bytes.length === 0) return "";
+  if (bytes.length === 0) {
+    return "";
+  }
 
   let offset = 0;
   let littleEndian = !bigEndian;
@@ -45,22 +47,32 @@ function decodeUtf16(bytes, bigEndian = false) {
     const codeUnit = littleEndian
       ? bytes[index] | (bytes[index + 1] << 8)
       : (bytes[index] << 8) | bytes[index + 1];
-    if (codeUnit !== 0) result += String.fromCharCode(codeUnit);
+    if (codeUnit !== 0) {
+      result += String.fromCharCode(codeUnit);
+    }
   }
   return result;
 }
 
 function decodeText(bytes, encoding) {
-  if (!bytes?.length) return "";
-  if (encoding === 1) return stripTrailingNulls(decodeUtf16(bytes));
-  if (encoding === 2) return stripTrailingNulls(decodeUtf16(bytes, true));
+  if (!bytes?.length) {
+    return "";
+  }
+  if (encoding === 1) {
+    return stripTrailingNulls(decodeUtf16(bytes));
+  }
+  if (encoding === 2) {
+    return stripTrailingNulls(decodeUtf16(bytes, true));
+  }
 
   const label = encoding === 3 ? "utf-8" : "windows-1252";
   return stripTrailingNulls(new TextDecoder(label).decode(bytes));
 }
 
 function decodeTextFrame(payload) {
-  if (!payload?.length) return "";
+  if (!payload?.length) {
+    return "";
+  }
   return decodeText(payload.subarray(1), payload[0]);
 }
 
@@ -68,7 +80,9 @@ function removeUnsynchronisation(bytes) {
   const output = [];
   for (let index = 0; index < bytes.length; index += 1) {
     output.push(bytes[index]);
-    if (bytes[index] === 0xff && bytes[index + 1] === 0x00) index += 1;
+    if (bytes[index] === 0xff && bytes[index + 1] === 0x00) {
+      index += 1;
+    }
   }
   return Uint8Array.from(output);
 }
@@ -76,7 +90,9 @@ function removeUnsynchronisation(bytes) {
 function findTerminator(bytes, offset, encoding) {
   if (encoding === 1 || encoding === 2) {
     for (let index = offset; index + 1 < bytes.length; index += 2) {
-      if (bytes[index] === 0 && bytes[index + 1] === 0) return [index, 2];
+      if (bytes[index] === 0 && bytes[index + 1] === 0) {
+        return [index, 2];
+      }
     }
     return [bytes.length, 0];
   }
@@ -85,31 +101,55 @@ function findTerminator(bytes, offset, encoding) {
   return index >= 0 ? [index, 1] : [bytes.length, 0];
 }
 
+function legacyPictureMimeType(format) {
+  if (format === "PNG") {
+    return "image/png";
+  }
+  return format === "JPG" || format === "JPEG" ? "image/jpeg" : "";
+}
+
+function frameSizeAt(body, offset, version) {
+  if (version === 2) {
+    return unsignedInteger(body, offset, 3);
+  }
+  return version === 4 ? synchsafeInteger(body, offset, 4) : unsignedInteger(body, offset, 4);
+}
+
 function parseAttachedPicture(payload, version) {
-  if (!payload?.length) return null;
+  if (!payload?.length) {
+    return null;
+  }
 
   const encoding = payload[0];
   let mimeType = "";
   let position = 1;
 
   if (version === 2) {
-    if (payload.length < 5) return null;
+    if (payload.length < 5) {
+      return null;
+    }
     const format = ascii(payload.subarray(1, 4)).toUpperCase();
-    mimeType = format === "PNG" ? "image/png" : format === "JPG" || format === "JPEG" ? "image/jpeg" : "";
+    mimeType = legacyPictureMimeType(format);
     position = 4;
   } else {
     const mimeEnd = payload.indexOf(0, position);
-    if (mimeEnd < 0) return null;
+    if (mimeEnd < 0) {
+      return null;
+    }
     mimeType = ascii(payload.subarray(position, mimeEnd)).trim().toLowerCase();
     position = mimeEnd + 1;
   }
 
-  if (position >= payload.length) return null;
+  if (position >= payload.length) {
+    return null;
+  }
   position += 1;
 
   const [descriptionEnd, terminatorLength] = findTerminator(payload, position, encoding);
   position = descriptionEnd + terminatorLength;
-  if (position >= payload.length || !mimeType.startsWith("image/")) return null;
+  if (position >= payload.length || !mimeType.startsWith("image/")) {
+    return null;
+  }
 
   return {
     mimeType,
@@ -118,7 +158,9 @@ function parseAttachedPicture(payload, version) {
 }
 
 function skipExtendedHeader(body, version) {
-  if (body.length < 4) return body.length;
+  if (body.length < 4) {
+    return body.length;
+  }
   if (version === 3) {
     const size = unsignedInteger(body, 0, 4);
     return Math.min(body.length, 4 + size);
@@ -144,14 +186,18 @@ export function parseId3Metadata(input) {
   }
 
   const version = bytes[3];
-  if (![2, 3, 4].includes(version)) return metadata;
+  if (![2, 3, 4].includes(version)) {
+    return metadata;
+  }
 
   const flags = bytes[5];
   const declaredSize = synchsafeInteger(bytes, 6, 4);
   const tagEnd = Math.min(bytes.length, ID3_HEADER_LENGTH + declaredSize);
   let body = bytes.slice(ID3_HEADER_LENGTH, tagEnd);
 
-  if ((flags & 0x80) !== 0) body = removeUnsynchronisation(body);
+  if ((flags & 0x80) !== 0) {
+    body = removeUnsynchronisation(body);
+  }
 
   let offset = (flags & 0x40) !== 0 ? skipExtendedHeader(body, version) : 0;
   const frameHeaderLength = version === 2 ? 6 : 10;
@@ -159,26 +205,33 @@ export function parseId3Metadata(input) {
   while (offset + frameHeaderLength <= body.length) {
     const idLength = version === 2 ? 3 : 4;
     const frameId = ascii(body.subarray(offset, offset + idLength));
-    if (/^\0+$/.test(frameId) || !/^[A-Z0-9]+$/.test(frameId)) break;
+    if (/^\0+$/.test(frameId) || !/^[A-Z0-9]+$/.test(frameId)) {
+      break;
+    }
 
     const sizeOffset = offset + idLength;
-    const frameSize =
-      version === 2
-        ? unsignedInteger(body, sizeOffset, 3)
-        : version === 4
-          ? synchsafeInteger(body, sizeOffset, 4)
-          : unsignedInteger(body, sizeOffset, 4);
+    const frameSize = frameSizeAt(body, sizeOffset, version);
 
-    if (frameSize <= 0) break;
+    if (frameSize <= 0) {
+      break;
+    }
 
     const payloadStart = offset + frameHeaderLength;
     const payloadEnd = payloadStart + frameSize;
-    if (payloadEnd > body.length) break;
+    if (payloadEnd > body.length) {
+      break;
+    }
 
     const payload = body.subarray(payloadStart, payloadEnd);
-    if (frameId === "TIT2" || frameId === "TT2") metadata.title = decodeTextFrame(payload) || metadata.title;
-    if (frameId === "TPE1" || frameId === "TP1") metadata.artist = decodeTextFrame(payload) || metadata.artist;
-    if (frameId === "TALB" || frameId === "TAL") metadata.album = decodeTextFrame(payload) || metadata.album;
+    if (frameId === "TIT2" || frameId === "TT2") {
+      metadata.title = decodeTextFrame(payload) || metadata.title;
+    }
+    if (frameId === "TPE1" || frameId === "TP1") {
+      metadata.artist = decodeTextFrame(payload) || metadata.artist;
+    }
+    if (frameId === "TALB" || frameId === "TAL") {
+      metadata.album = decodeTextFrame(payload) || metadata.album;
+    }
     if ((frameId === "APIC" || frameId === "PIC") && !metadata.picture) {
       metadata.picture = parseAttachedPicture(payload, version);
     }

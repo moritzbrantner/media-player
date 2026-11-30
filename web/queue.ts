@@ -17,14 +17,22 @@ export function moveItem(items, fromIndex, toIndex) {
 }
 
 export function nextIndex(length, currentIndex) {
-  if (length <= 0) return -1;
-  if (currentIndex < 0) return 0;
+  if (length <= 0) {
+    return -1;
+  }
+  if (currentIndex < 0) {
+    return 0;
+  }
   return currentIndex + 1 < length ? currentIndex + 1 : -1;
 }
 
 export function previousIndex(length, currentIndex) {
-  if (length <= 0) return -1;
-  if (currentIndex < 0) return 0;
+  if (length <= 0) {
+    return -1;
+  }
+  if (currentIndex < 0) {
+    return 0;
+  }
   return currentIndex - 1 >= 0 ? currentIndex - 1 : -1;
 }
 

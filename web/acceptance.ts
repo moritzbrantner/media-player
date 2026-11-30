@@ -1,4 +1,3 @@
-import { formatTime, isMp3File } from "./player.js";
 import {
   ACCEPTANCE_TARGETS,
   acceptanceTargetFromSearch,
@@ -7,6 +6,7 @@ import {
   seekTarget,
   summarizeAcceptance,
 } from "./playback-acceptance.js";
+import { formatTime, isMp3File } from "./player.js";
 
 const audio = document.querySelector("#acceptance-audio");
 const fileInput = document.querySelector("#acceptance-file");
@@ -30,16 +30,20 @@ targetLabel.textContent = targetName(target);
 for (const link of targetLinks) {
   const linkTarget = link.dataset.target;
   link.href = acceptanceTargetUrl(linkTarget);
-  if (linkTarget === target) link.setAttribute("aria-current", "page");
+  if (linkTarget === target) {
+    link.setAttribute("aria-current", "page");
+  }
 }
 
 function targetName(value) {
-  return {
-    browser: "Browser / hosted web",
-    desktop: "Packaged desktop",
-    android: "Android",
-    ios: "iOS",
-  }[value] ?? value;
+  return (
+    {
+      browser: "Browser / hosted web",
+      desktop: "Packaged desktop",
+      android: "Android",
+      ios: "iOS",
+    }[value] ?? value
+  );
 }
 
 function setError(message = "") {
@@ -54,18 +58,30 @@ function checkRow(name) {
 function setCheck(name, value, detail = "") {
   checks[name] = value;
   const row = checkRow(name);
-  if (!row) return;
+  if (!row) {
+    return;
+  }
 
   const status = row.querySelector(".check-status");
   const detailNode = row.querySelector(".check-detail");
-  row.dataset.status = value === true ? "pass" : value === false ? "fail" : "pending";
-  status.textContent = value === true ? "Pass" : value === false ? "Fail" : "Pending";
+  const state = checkState(value);
+  row.dataset.status = state;
+  status.textContent = `${state[0].toUpperCase()}${state.slice(1)}`;
   detailNode.textContent = detail;
   renderSummary();
 }
 
+function checkState(value) {
+  if (value === true) {
+    return "pass";
+  }
+  return value === false ? "fail" : "pending";
+}
+
 function resetChecks() {
-  for (const name of REQUIRED_ACCEPTANCE_CHECKS) setCheck(name, null, "Not checked yet.");
+  for (const name of REQUIRED_ACCEPTANCE_CHECKS) {
+    setCheck(name, null, "Not checked yet.");
+  }
 }
 
 function renderSummary() {
@@ -77,12 +93,15 @@ function renderSummary() {
   } else if (result.status === "fail") {
     summary.textContent = `Acceptance failed: ${result.failed.join(", ")}.`;
   } else {
-    summary.textContent = "Acceptance is incomplete. Run the checks and confirm that audio was audible.";
+    summary.textContent =
+      "Acceptance is incomplete. Run the checks and confirm that audio was audible.";
   }
 }
 
 function revokeObjectUrl() {
-  if (objectUrl) URL.revokeObjectURL(objectUrl);
+  if (objectUrl) {
+    URL.revokeObjectURL(objectUrl);
+  }
   objectUrl = null;
 }
 
@@ -152,24 +171,32 @@ async function prepareFile(file) {
     if (audio.readyState < HTMLMediaElement.HAVE_METADATA) {
       await waitForEvent(audio, "loadedmetadata");
     }
-    if (generation !== selectionGeneration) return;
+    if (generation !== selectionGeneration) {
+      return;
+    }
 
     const validDuration = Number.isFinite(audio.duration) && audio.duration > 0;
     setCheck(
       "metadata",
       validDuration,
-      validDuration ? `Duration ${formatTime(audio.duration)}.` : "No finite positive duration was exposed.",
+      validDuration
+        ? `Duration ${formatTime(audio.duration)}.`
+        : "No finite positive duration was exposed.",
     );
     runButton.disabled = !validDuration;
   } catch (error) {
-    if (generation !== selectionGeneration) return;
+    if (generation !== selectionGeneration) {
+      return;
+    }
     setCheck("metadata", false, error instanceof Error ? error.message : String(error));
     setError("This target could not load the selected MP3 metadata.");
   }
 }
 
 async function runPlaybackAcceptance() {
-  if (!selectedFile || running || checks.metadata !== true) return;
+  if (!selectedFile || running || checks.metadata !== true) {
+    return;
+  }
 
   running = true;
   runButton.disabled = true;
@@ -194,7 +221,11 @@ async function runPlaybackAcceptance() {
 
   try {
     await playPromise;
-    setCheck("play", !audio.paused, audio.paused ? "The media element stayed paused." : "Playback started from the user action.");
+    setCheck(
+      "play",
+      !audio.paused,
+      audio.paused ? "The media element stayed paused." : "Playback started from the user action.",
+    );
 
     const startTime = audio.currentTime;
     await delay(900);
@@ -202,7 +233,9 @@ async function runPlaybackAcceptance() {
     setCheck(
       "advance",
       advanced,
-      advanced ? `Playback advanced to ${formatTime(audio.currentTime)}.` : "Current time did not advance while playing.",
+      advanced
+        ? `Playback advanced to ${formatTime(audio.currentTime)}.`
+        : "Current time did not advance while playing.",
     );
 
     const requestedSeek = seekTarget(audio.duration, audio.currentTime);
@@ -210,8 +243,11 @@ async function runPlaybackAcceptance() {
       setCheck("seek", false, "No valid seek target could be calculated.");
     } else {
       audio.currentTime = requestedSeek;
-      if (audio.seeking) await waitForEvent(audio, "seeked", 4_000);
-      else await delay(100);
+      if (audio.seeking) {
+        await waitForEvent(audio, "seeked", 4_000);
+      } else {
+        await delay(100);
+      }
 
       const tolerance = Math.min(0.5, Math.max(0.1, audio.duration * 0.05));
       const seeked = Math.abs(audio.currentTime - requestedSeek) <= tolerance;
@@ -226,12 +262,22 @@ async function runPlaybackAcceptance() {
 
     audio.pause();
     await delay(100);
-    setCheck("pause", audio.paused, audio.paused ? "Playback paused." : "The media element did not pause.");
+    setCheck(
+      "pause",
+      audio.paused,
+      audio.paused ? "Playback paused." : "The media element did not pause.",
+    );
 
     heardAudio.disabled = false;
-    setCheck("audible", null, "Use the player controls if needed, then confirm that you heard the MP3.");
+    setCheck(
+      "audible",
+      null,
+      "Use the player controls if needed, then confirm that you heard the MP3.",
+    );
   } catch (error) {
-    if (checks.play !== true) setCheck("play", false, error instanceof Error ? error.message : String(error));
+    if (checks.play !== true) {
+      setCheck("play", false, error instanceof Error ? error.message : String(error));
+    }
     setError("Playback acceptance could not complete on this target.");
     audio.pause();
   } finally {
@@ -259,7 +305,9 @@ function resetAcceptance() {
 
 fileInput.addEventListener("change", () => {
   const file = fileInput.files?.[0];
-  if (file) void prepareFile(file);
+  if (file) {
+    prepareFile(file).catch((error) => console.error(error));
+  }
 });
 
 runButton.addEventListener("click", () => void runPlaybackAcceptance());
@@ -268,7 +316,9 @@ heardAudio.addEventListener("change", () => {
   setCheck(
     "audible",
     heardAudio.checked ? true : null,
-    heardAudio.checked ? "Audible output confirmed manually." : "Audible output still needs manual confirmation.",
+    heardAudio.checked
+      ? "Audible output confirmed manually."
+      : "Audible output still needs manual confirmation.",
   );
 });
 

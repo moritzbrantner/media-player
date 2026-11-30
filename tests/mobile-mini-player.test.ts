@@ -1,9 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {
-  mobileControlSnapshot,
-  shouldShowMobileMiniPlayer,
-} from "../web/mobile-mini-player.ts";
+
+import { mobileControlSnapshot, shouldShowMobileMiniPlayer } from "../web/mobile-mini-player.ts";
 
 test("mobile control mirrors existing transport authority", () => {
   const source = {
@@ -22,7 +20,13 @@ test("mobile control mirrors existing transport authority", () => {
 });
 
 test("mobile mini-player only appears for an active player source", () => {
-  assert.equal(shouldShowMobileMiniPlayer({ playerHidden: false, audioSource: "blob:track" }), true);
-  assert.equal(shouldShowMobileMiniPlayer({ playerHidden: true, audioSource: "blob:track" }), false);
+  assert.equal(
+    shouldShowMobileMiniPlayer({ playerHidden: false, audioSource: "blob:track" }),
+    true,
+  );
+  assert.equal(
+    shouldShowMobileMiniPlayer({ playerHidden: true, audioSource: "blob:track" }),
+    false,
+  );
   assert.equal(shouldShowMobileMiniPlayer({ playerHidden: false, audioSource: "" }), false);
 });

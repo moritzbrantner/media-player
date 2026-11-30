@@ -7,27 +7,22 @@ export const DEFAULT_BLUE_NOISE_SETTINGS = Object.freeze({
 
 function clampNumber(value, min, max, fallback) {
   const number = Number(value);
-  if (!Number.isFinite(number)) return fallback;
+  if (!Number.isFinite(number)) {
+    return fallback;
+  }
   return Math.min(max, Math.max(min, number));
 }
 
 export function normalizeBlueNoiseSettings(settings = {}) {
   return {
-    spacing: Math.round(
-      clampNumber(settings.spacing, 1, 12, DEFAULT_BLUE_NOISE_SETTINGS.spacing),
-    ),
+    spacing: Math.round(clampNumber(settings.spacing, 1, 12, DEFAULT_BLUE_NOISE_SETTINGS.spacing)),
     artistWeight: clampNumber(
       settings.artistWeight,
       0,
       1,
       DEFAULT_BLUE_NOISE_SETTINGS.artistWeight,
     ),
-    albumWeight: clampNumber(
-      settings.albumWeight,
-      0,
-      1,
-      DEFAULT_BLUE_NOISE_SETTINGS.albumWeight,
-    ),
+    albumWeight: clampNumber(settings.albumWeight, 0, 1, DEFAULT_BLUE_NOISE_SETTINGS.albumWeight),
     seed: typeof settings.seed === "string" ? settings.seed.trim() : "",
   };
 }
@@ -60,7 +55,9 @@ function stableItemKey(item, index) {
     metadata?.artist,
     metadata?.album,
   ].filter((value) => value !== undefined && value !== null && value !== "");
-  if (parts.length > 0) return parts.join("|");
+  if (parts.length > 0) {
+    return parts.join("|");
+  }
   return String(item?.id ?? index);
 }
 
@@ -88,7 +85,9 @@ function sameMetadata(left, right, field) {
 }
 
 function candidateScore(candidate, recent, settings) {
-  if (recent.length === 0) return 1 + candidate.point.tie * 1e-6;
+  if (recent.length === 0) {
+    return 1 + candidate.point.tie * 1e-6;
+  }
 
   let distanceScore = 0.5;
   let metadataPenalty = 0;
@@ -122,8 +121,12 @@ function decorate(items, seed, startIndex = 0) {
 }
 
 export function blueNoiseOrder(items, options = {}) {
-  if (!Array.isArray(items)) return [];
-  if (items.length <= 1) return [...items];
+  if (!Array.isArray(items)) {
+    return [];
+  }
+  if (items.length <= 1) {
+    return [...items];
+  }
 
   const settings = normalizeBlueNoiseSettings(options);
   const seed = settings.seed || "media-player-blue-noise";
@@ -158,7 +161,9 @@ export function blueNoiseOrder(items, options = {}) {
 }
 
 export function blueNoiseReorderUpcoming(items, currentIndex, options = {}) {
-  if (!Array.isArray(items)) return [];
+  if (!Array.isArray(items)) {
+    return [];
+  }
 
   const settings = normalizeBlueNoiseSettings(options);
   const prefixLength =

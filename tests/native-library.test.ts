@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+
 import {
   createNativeLibraryApi,
   filterLibraryTracks,
@@ -38,8 +39,12 @@ function mockTauri() {
           ],
         };
       }
-      if (command === "resolve_library_track") return "/app/media/song.mp3";
-      if (command === "list_library_tracks") return [];
+      if (command === "resolve_library_track") {
+        return "/app/media/song.mp3";
+      }
+      if (command === "list_library_tracks") {
+        return [];
+      }
       return null;
     },
     convertFileSrc(path) {
@@ -71,19 +76,28 @@ test("native import follows backend chunk bound and commits once", async () => {
 
   assert.equal(track.name, "song.mp3");
   assert.deepEqual(
-    calls.filter(({ command }) => command === "append_library_import").map(({ args }) => args.chunk),
+    calls
+      .filter(({ command }) => command === "append_library_import")
+      .map(({ args }) => args.chunk),
     [[1, 2, 3], [4, 5, 6], [7]],
   );
   assert.equal(calls.filter(({ command }) => command === "commit_library_import").length, 1);
-  assert.equal(calls.some(({ command }) => command === "abort_library_import"), false);
+  assert.equal(
+    calls.some(({ command }) => command === "abort_library_import"),
+    false,
+  );
 });
 
 test("native import aborts its session when a chunk fails", async () => {
   const { tauri, calls } = mockTauri();
   tauri.core.invoke = async (command, args = {}) => {
     calls.push({ command, args });
-    if (command === "begin_library_import") return { sessionId: "failed", maxChunkBytes: 2 };
-    if (command === "append_library_import") throw new Error("write failed");
+    if (command === "begin_library_import") {
+      return { sessionId: "failed", maxChunkBytes: 2 };
+    }
+    if (command === "append_library_import") {
+      throw new Error("write failed");
+    }
     return null;
   };
   const api = createNativeLibraryApi(tauri);

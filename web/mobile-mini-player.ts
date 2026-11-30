@@ -13,7 +13,9 @@ export function shouldShowMobileMiniPlayer({ playerHidden, audioSource }) {
 }
 
 export function setupMobileMiniPlayer(doc = globalThis.document) {
-  if (!doc) return null;
+  if (!doc) {
+    return null;
+  }
 
   const dock = doc.querySelector("#mobile-mini-player");
   const audio = doc.querySelector("#audio");
@@ -57,12 +59,17 @@ export function setupMobileMiniPlayer(doc = globalThis.document) {
     });
 
     dock.hidden = !visible;
-    if (visible) doc.documentElement.dataset.mobileMiniPlayer = "active";
-    else delete doc.documentElement.dataset.mobileMiniPlayer;
+    if (visible) {
+      doc.documentElement.dataset.mobileMiniPlayer = "active";
+    } else {
+      delete doc.documentElement.dataset.mobileMiniPlayer;
+    }
 
     miniTitle.textContent = trackTitle.textContent || "Track";
     miniArtist.textContent = trackArtist.textContent || "Local audio";
-    for (const [source, target] of controls) syncControl(source, target);
+    for (const [source, target] of controls) {
+      syncControl(source, target);
+    }
   }
 
   for (const [source, target] of controls) {
@@ -105,4 +112,6 @@ export function setupMobileMiniPlayer(doc = globalThis.document) {
   };
 }
 
-if (globalThis.document) setupMobileMiniPlayer(globalThis.document);
+if (globalThis.document) {
+  setupMobileMiniPlayer(globalThis.document);
+}
