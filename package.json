@@ -1,15 +1,14 @@
 {
   "name": "media-player",
-  "private": true,
   "version": "0.1.0",
+  "private": true,
   "type": "module",
-  "packageManager": "npm@10.9.11",
   "scripts": {
     "dev:web": "npm run build:web && node --experimental-strip-types scripts/serve.ts",
     "build:web": "node --experimental-strip-types scripts/build-web.ts && tsc -p tsconfig.web.json --noCheck",
     "test": "node --experimental-strip-types --test tests/*.test.ts",
     "check:source-language": "node --experimental-strip-types scripts/check-source-language.ts",
-    "verify:web": "npm run check:source-language && npm run test && npm run build:web",
+    "verify:web": "npm run check:source-language && npm run format:check && npm run lint && npm run test && npm run build:web",
     "tauri": "tauri",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build --no-bundle",
@@ -30,5 +29,6 @@
     "oxlint": "1.95.0",
     "oxlint-tsgolint": "7.0.2009",
     "typescript": "7.0.2"
-  }
+  },
+  "packageManager": "npm@10.9.11"
 }
