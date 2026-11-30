@@ -52,7 +52,7 @@ The installed-app Library is a progressive enhancement over the hosted player: i
 
 ### Slice 1C — Scale and integrity — implemented
 
-- Add bounded/chunked import so large files are not copied through one unbounded IPC payload. *(Implemented in Slice 1A.)*
+- Add bounded/chunked import so large files are not copied through one unbounded IPC payload. _(Implemented in Slice 1A.)_
 - Recover safely from interrupted imports and stale temporary files.
 - Detect missing/corrupt entries without damaging the rest of the library.
 - Add deterministic migration tests for future library-index versions.

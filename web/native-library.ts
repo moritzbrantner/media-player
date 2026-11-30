@@ -11,7 +11,9 @@ function tauriCore(tauri = globalThis.__TAURI__) {
 
 export function createNativeLibraryApi(tauri = globalThis.__TAURI__) {
   const core = tauriCore(tauri);
-  if (!core) return null;
+  if (!core) {
+    return null;
+  }
 
   return {
     async listTracks() {
@@ -74,9 +76,13 @@ export function createNativeLibraryApi(tauri = globalThis.__TAURI__) {
 }
 
 export function filterLibraryTracks(tracks, query) {
-  if (!Array.isArray(tracks)) return [];
+  if (!Array.isArray(tracks)) {
+    return [];
+  }
   const normalized = typeof query === "string" ? query.trim().toLocaleLowerCase("en-US") : "";
-  if (!normalized) return [...tracks];
+  if (!normalized) {
+    return [...tracks];
+  }
 
   return tracks.filter((track) => {
     const fields = [track?.name, track?.mimeType]

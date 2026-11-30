@@ -3,19 +3,14 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const html = await readFile(new URL("../web/index.html", import.meta.url), "utf8");
-const acceptanceHtml = await readFile(
-  new URL("../web/acceptance.html", import.meta.url),
-  "utf8",
-);
+const acceptanceHtml = await readFile(new URL("../web/acceptance.html", import.meta.url), "utf8");
 const baseStyles = await readFile(new URL("../web/styles.css", import.meta.url), "utf8");
 const mobileStyles = await readFile(new URL("../web/mobile.css", import.meta.url), "utf8");
 const nativeWorkflow = await readFile(
   new URL("../.github/workflows/native.yml", import.meta.url),
   "utf8",
 );
-const packageJson = JSON.parse(
-  await readFile(new URL("../package.json", import.meta.url), "utf8"),
-);
+const packageJson = JSON.parse(await readFile(new URL("../package.json", import.meta.url), "utf8"));
 const tauriConfig = JSON.parse(
   await readFile(new URL("../src-tauri/tauri.conf.json", import.meta.url), "utf8"),
 );

@@ -45,12 +45,16 @@ export const DEFAULT_PLAYBACK_RATE = 1;
 export const DEFAULT_VOLUME = 1;
 
 function normalizedMimeType(file) {
-  if (typeof file?.type !== "string") return "";
+  if (typeof file?.type !== "string") {
+    return "";
+  }
   return file.type.toLowerCase().split(";", 1)[0].trim();
 }
 
 function fileExtension(file) {
-  if (typeof file?.name !== "string") return "";
+  if (typeof file?.name !== "string") {
+    return "";
+  }
   const name = file.name.toLowerCase();
   const dotIndex = name.lastIndexOf(".");
   return dotIndex >= 0 ? name.slice(dotIndex) : "";
@@ -58,15 +62,21 @@ function fileExtension(file) {
 
 export function audioFormatForFile(file) {
   const mimeType = normalizedMimeType(file);
-  if (mimeType.startsWith("video/")) return null;
+  if (mimeType.startsWith("video/")) {
+    return null;
+  }
 
   const extension = fileExtension(file);
   if (extension) {
     const extensionMatch = AUDIO_FORMATS.find((format) => format.extensions.includes(extension));
-    if (extensionMatch) return extensionMatch;
+    if (extensionMatch) {
+      return extensionMatch;
+    }
   }
 
-  if (!mimeType) return null;
+  if (!mimeType) {
+    return null;
+  }
   return AUDIO_FORMATS.find((format) => format.mimeTypes.includes(mimeType)) ?? null;
 }
 
@@ -79,12 +89,16 @@ export function isMp3File(file) {
 }
 
 export function clamp(value, minimum, maximum) {
-  if (!Number.isFinite(value)) return minimum;
+  if (!Number.isFinite(value)) {
+    return minimum;
+  }
   return Math.min(maximum, Math.max(minimum, value));
 }
 
 export function formatTime(value) {
-  if (!Number.isFinite(value) || value < 0) return "0:00";
+  if (!Number.isFinite(value) || value < 0) {
+    return "0:00";
+  }
 
   const seconds = Math.floor(value);
   const hours = Math.floor(seconds / 3600);
@@ -99,7 +113,9 @@ export function formatTime(value) {
 }
 
 export function formatBytes(bytes) {
-  if (!Number.isFinite(bytes) || bytes <= 0) return "0 B";
+  if (!Number.isFinite(bytes) || bytes <= 0) {
+    return "0 B";
+  }
 
   const units = ["B", "KB", "MB", "GB"];
   const unitIndex = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);

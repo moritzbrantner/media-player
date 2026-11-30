@@ -28,7 +28,10 @@ test("fixed seed and settings produce deterministic permutations", () => {
   const first = blueNoiseOrder(input, options);
   const second = blueNoiseOrder(input, options);
 
-  assert.deepEqual(first.map((item) => item.id), second.map((item) => item.id));
+  assert.deepEqual(
+    first.map((item) => item.id),
+    second.map((item) => item.id),
+  );
   assert.deepEqual([...first].map((item) => item.id).sort(), input.map((item) => item.id).sort());
   assert.notEqual(first, input);
 });
@@ -45,7 +48,13 @@ test("upcoming reorder preserves the played prefix and current track", () => {
   const result = blueNoiseReorderUpcoming(input, 1, { seed: "fixed", spacing: 4 });
   assert.equal(result[0], input[0]);
   assert.equal(result[1], input[1]);
-  assert.deepEqual(result.slice(2).map((item) => item.id).sort(), ["c", "d"]);
+  assert.deepEqual(
+    result
+      .slice(2)
+      .map((item) => item.id)
+      .sort(),
+    ["c", "d"],
+  );
 });
 
 test("artist repulsion avoids an adjacent repeat when alternatives exist", () => {

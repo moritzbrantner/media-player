@@ -1,6 +1,6 @@
 import { readdir } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const sourceRoots = ["web", "scripts", "tests"];
@@ -26,7 +26,9 @@ for (const sourceRoot of sourceRoots) {
 }
 
 if (violations.length > 0) {
-  throw new Error(`JavaScript source is not allowed; use TypeScript instead:\n${violations.join("\n")}`);
+  throw new Error(
+    `JavaScript source is not allowed; use TypeScript instead:\n${violations.join("\n")}`,
+  );
 }
 
 console.log("Source language check passed: no JavaScript source files.");

@@ -2,19 +2,25 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
+
+import * as blueNoise from "../web/blue-noise.ts";
 import * as player from "../web/player.ts";
 import * as queue from "../web/queue.ts";
-import * as blueNoise from "../web/blue-noise.ts";
 
 // Execute the application, not a copied controller or source-text assertion.
 // Only browser/metadata boundaries are controlled; queue and ranking code are real.
-const source = (await readFile(new URL("../web/app.ts", import.meta.url), "utf8"))
-  .replace(/^import\s[\s\S]*?;\n/gm, "");
+const source = (await readFile(new URL("../web/app.ts", import.meta.url), "utf8")).replace(
+  /^import\s[\s\S]*?;\n/gm,
+  "",
+);
 
 function deferred() {
   let resolve;
   let reject;
-  const promise = new Promise((done, fail) => { resolve = done; reject = fail; });
+  const promise = new Promise((done, fail) => {
+    resolve = done;
+    reject = fail;
+  });
   // A test can also inspect a rejected promise that the old app never handled.
   void promise.catch(() => {});
   return { promise, resolve, reject };
@@ -23,8 +29,16 @@ function deferred() {
 function element() {
   const listeners = new Map();
   return {
-    value: "", textContent: "", src: "", hidden: true, disabled: false,
-    checked: false, dataset: {}, attributes: {}, children: [], options: [],
+    value: "",
+    textContent: "",
+    src: "",
+    hidden: true,
+    disabled: false,
+    checked: false,
+    dataset: {},
+    attributes: {},
+    children: [],
+    options: [],
     addEventListener(name, handler) {
       const handlers = listeners.get(name) ?? [];
       handlers.push(handler);
@@ -35,17 +49,30 @@ function element() {
         handler({ target: this, preventDefault() {}, ...detail });
       }
     },
-    setAttribute(name, value) { this.attributes[name] = value; },
-    removeAttribute(name) { delete this.attributes[name]; if (name === "src") this.src = ""; },
-    append(...children) { this.children.push(...children); },
-    replaceChildren(...children) { this.children = [...children]; },
+    setAttribute(name, value) {
+      this.attributes[name] = value;
+    },
+    removeAttribute(name) {
+      delete this.attributes[name];
+      if (name === "src") {
+        this.src = "";
+      }
+    },
+    append(...children) {
+      this.children.push(...children);
+    },
+    replaceChildren(...children) {
+      this.children = [...children];
+    },
   };
 }
 
 function harness(settings = {}) {
   const nodes = new Map();
   const node = (id) => {
-    if (!nodes.has(id)) nodes.set(id, element());
+    if (!nodes.has(id)) {
+      nodes.set(id, element());
+    }
     return nodes.get(id);
   };
   const audio = node("audio");
@@ -68,56 +95,98 @@ function harness(settings = {}) {
     audio.emit("play");
     return pending.promise;
   };
-  audio.pause = () => { audio.paused = true; audio.emit("pause"); };
+  audio.pause = () => {
+    audio.paused = true;
+    audio.emit("pause");
+  };
   audio.load = () => {
     // HTML's media-element load algorithm restores defaultPlaybackRate.
     audio.playbackRate = audio.defaultPlaybackRate;
     queueMicrotask(() => audio.emit("ratechange"));
   };
-  node("playback-rate").options = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]
-    .map((value) => ({ value: String(value) }));
-  const storage = new Map(Object.entries({
-    "media-player.blue-noise.seed": "lifecycle-test",
-    ...settings,
+  node("playback-rate").options = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map((value) => ({
+    value: String(value),
   }));
+  const storage = new Map(
+    Object.entries({
+      "media-player.blue-noise.seed": "lifecycle-test",
+      ...settings,
+    }),
+  );
   const window = element();
-  runInNewContext(source, {
-    ...player,
-    ...queue,
-    ...blueNoise,
-    blueNoiseReorderUpcoming(...args) {
-      rankingCalls += 1;
-      return blueNoise.blueNoiseReorderUpcoming(...args);
+  runInNewContext(
+    source,
+    {
+      ...player,
+      ...queue,
+      ...blueNoise,
+      blueNoiseReorderUpcoming(...args) {
+        rankingCalls += 1;
+        return blueNoise.blueNoiseReorderUpcoming(...args);
+      },
+      readId3Metadata(file) {
+        const pending = deferred();
+        metadata.push({ file, ...pending });
+        return pending.promise;
+      },
+      document: {
+        ...element(),
+        querySelector: (selector) => node(selector.slice(1)),
+        createElement: element,
+      },
+      window,
+      navigator: {
+        mediaSession: { setActionHandler: (name, handler) => actions.set(name, handler) },
+      },
+      MediaMetadata: function (metadata) {
+        Object.assign(this, metadata);
+      },
+      localStorage: {
+        getItem: (key) => storage.get(key) ?? null,
+        setItem: (key, value) => storage.set(key, value),
+      },
+      crypto: { randomUUID: () => `track-${++nextId}` },
+      URL: {
+        createObjectURL: () => `blob:test-${++nextUrl}`,
+        revokeObjectURL: (url) => revoked.push(url),
+      },
+      Blob,
     },
-    readId3Metadata(file) {
-      const pending = deferred();
-      metadata.push({ file, ...pending });
-      return pending.promise;
-    },
-    document: {
-      ...element(), querySelector: (selector) => node(selector.slice(1)), createElement: element,
-    },
-    window,
-    navigator: { mediaSession: { setActionHandler: (name, handler) => actions.set(name, handler) } },
-    MediaMetadata: function (metadata) { Object.assign(this, metadata); },
-    localStorage: { getItem: (key) => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) },
-    crypto: { randomUUID: () => `track-${++nextId}` },
-    URL: { createObjectURL: () => `blob:test-${++nextUrl}`, revokeObjectURL: (url) => revoked.push(url) },
-    Blob,
-  }, { filename: "web/app.ts" });
+    { filename: "web/app.ts" },
+  );
   return {
-    node, audio, plays, metadata, actions, window, revoked,
-    get rankingCalls() { return rankingCalls; },
+    node,
+    audio,
+    plays,
+    metadata,
+    actions,
+    window,
+    revoked,
+    get rankingCalls() {
+      return rankingCalls;
+    },
     rows: () => node("queue-list").children,
     titles: () => node("queue-list").children.map((row) => row.children[0].textContent),
     click: (id) => node(id).emit("click"),
     add(names) {
-      node("file-input").files = names.map((name) => ({ name, size: 100, lastModified: 1, type: "" }));
+      node("file-input").files = names.map((name) => ({
+        name,
+        size: 100,
+        lastModified: 1,
+        type: "",
+      }));
       node("file-input").emit("change");
     },
-    autoDj(checked) { node("auto-dj-toggle").checked = checked; node("auto-dj-toggle").emit("change"); },
-    remove(index) { this.rows()[index].children[1].children[2].emit("click"); },
-    select(index) { this.rows()[index].children[0].emit("click"); },
+    autoDj(checked) {
+      node("auto-dj-toggle").checked = checked;
+      node("auto-dj-toggle").emit("change");
+    },
+    remove(index) {
+      this.rows()[index].children[1].children[2].emit("click");
+    },
+    select(index) {
+      this.rows()[index].children[0].emit("click");
+    },
   };
 }
 
@@ -126,7 +195,9 @@ const abort = () => Object.assign(new Error("Superseded"), { name: "AbortError" 
 const denied = () => Object.assign(new Error("Playback denied"), { name: "NotAllowedError" });
 
 function resolveMetadata(h) {
-  for (const pending of h.metadata) pending.resolve({ title: pending.file.name, artist: "Artist" });
+  for (const pending of h.metadata) {
+    pending.resolve({ title: pending.file.name, artist: "Artist" });
+  }
 }
 
 test("Auto-DJ removal renders the queue even when no upcoming tail remains", () => {
@@ -266,13 +337,19 @@ for (const cancel of ["pause", "clear", "remove-last"]) {
     const h = harness();
     h.add(["only.wav"]);
     h.click("play-button");
-    if (cancel === "pause") h.click("play-button");
-    else if (cancel === "clear") h.click("clear-queue-button");
-    else h.remove(0);
+    if (cancel === "pause") {
+      h.click("play-button");
+    } else if (cancel === "clear") {
+      h.click("clear-queue-button");
+    } else {
+      h.remove(0);
+    }
     h.plays[0].reject(abort());
     await flush();
     assert.equal(h.node("error-message").textContent, "");
-    if (cancel !== "pause") assert.equal(h.rows().length, 0);
+    if (cancel !== "pause") {
+      assert.equal(h.rows().length, 0);
+    }
   });
 }
 
@@ -322,10 +399,16 @@ test("Next and ended consume the visible queue without reranking", () => {
 test("native-track removal renders the final active row and then clears the queue", () => {
   const h = harness();
   for (const id of ["native-one", "native-two"]) {
-    h.window.emit("media-player:add-native-track", { detail: { item: {
-      id, libraryTrackId: id, sourceUrl: `asset:${id}`,
-      file: { name: `${id}.wav`, size: 100, type: "audio/wav" },
-    } } });
+    h.window.emit("media-player:add-native-track", {
+      detail: {
+        item: {
+          id,
+          libraryTrackId: id,
+          sourceUrl: `asset:${id}`,
+          file: { name: `${id}.wav`, size: 100, type: "audio/wav" },
+        },
+      },
+    });
   }
   h.autoDj(true);
   const rankingCalls = h.rankingCalls;
@@ -366,8 +449,11 @@ test("a mixed metadata batch reranks once for surviving tracks without reviving 
   const rankingCalls = h.rankingCalls;
   const source = h.audio.src;
   for (const pending of h.metadata) {
-    if (pending.file.name === removedName) pending.reject(new Error("File no longer readable"));
-    else pending.resolve({ title: pending.file.name, artist: "Artist" });
+    if (pending.file.name === removedName) {
+      pending.reject(new Error("File no longer readable"));
+    } else {
+      pending.resolve({ title: pending.file.name, artist: "Artist" });
+    }
   }
   await flush();
   assert.equal(h.rows().length, 3);
@@ -382,7 +468,9 @@ test("failed metadata reads after disabling Auto-DJ cannot rerank the queue", as
   h.autoDj(false);
   const titles = h.titles();
   const rankingCalls = h.rankingCalls;
-  for (const pending of h.metadata) pending.reject(new Error("Unreadable metadata"));
+  for (const pending of h.metadata) {
+    pending.reject(new Error("Unreadable metadata"));
+  }
   await flush();
   assert.deepEqual(h.titles(), titles);
   assert.equal(h.rankingCalls, rankingCalls);

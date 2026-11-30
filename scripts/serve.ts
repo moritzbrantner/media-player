@@ -1,8 +1,8 @@
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
-import path from "node:path";
 import http from "node:http";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../dist");
 const port = Number(process.env.PORT ?? 1420);
@@ -18,7 +18,8 @@ const contentTypes = new Map([
 
 const server = http.createServer(async (request, response) => {
   const requestUrl = new URL(request.url ?? "/", `http://${request.headers.host ?? host}`);
-  const relativePath = requestUrl.pathname === "/" ? "index.html" : decodeURIComponent(requestUrl.pathname.slice(1));
+  const relativePath =
+    requestUrl.pathname === "/" ? "index.html" : decodeURIComponent(requestUrl.pathname.slice(1));
   const candidate = path.resolve(root, relativePath);
 
   if (!candidate.startsWith(`${root}${path.sep}`) && candidate !== path.join(root, "index.html")) {
@@ -28,7 +29,9 @@ const server = http.createServer(async (request, response) => {
 
   try {
     const info = await stat(candidate);
-    if (!info.isFile()) throw new Error("Not a file");
+    if (!info.isFile()) {
+      throw new Error("Not a file");
+    }
 
     response.writeHead(200, {
       "Content-Type": contentTypes.get(path.extname(candidate)) ?? "application/octet-stream",

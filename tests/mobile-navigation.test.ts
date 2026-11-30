@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
+
 import {
   MOBILE_VIEWS,
   mobileViewFromSearch,
@@ -23,7 +24,10 @@ test("mobile views are URL-addressable without discarding other query state", ()
   assert.equal(params.get("target"), "browser");
   assert.equal(params.get("view"), "now-playing");
   assert.equal(
-    mobileViewUrl({ pathname: "/media-player/", search: "?target=browser", hash: "#track" }, "queue"),
+    mobileViewUrl(
+      { pathname: "/media-player/", search: "?target=browser", hash: "#track" },
+      "queue",
+    ),
     "/media-player/?target=browser&view=queue#track",
   );
 });

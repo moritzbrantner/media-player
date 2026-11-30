@@ -1,4 +1,3 @@
-import { AUDIO_ACCEPT, formatBytes, isSupportedAudioFile } from "./player.js";
 import {
   createNativeLibraryApi,
   dispatchLibraryQueueAdd,
@@ -6,6 +5,7 @@ import {
   filterLibraryTracks,
   queueItemFromLibraryTrack,
 } from "./native-library.js";
+import { AUDIO_ACCEPT, formatBytes, isSupportedAudioFile } from "./player.js";
 
 const api = createNativeLibraryApi();
 const section = document.querySelector("#native-library-section");
@@ -40,14 +40,16 @@ if (api && section) {
   }
 
   function integrityKindLabel(kind) {
-    return {
-      "invalid-id": "Invalid identity",
-      "unsafe-path": "Unsafe path",
-      "missing-file": "Missing file",
-      "unreadable-file": "Unreadable file",
-      "size-mismatch": "Size mismatch",
-      "content-mismatch": "Content mismatch",
-    }[kind] || "Integrity issue";
+    return (
+      {
+        "invalid-id": "Invalid identity",
+        "unsafe-path": "Unsafe path",
+        "missing-file": "Missing file",
+        "unreadable-file": "Unreadable file",
+        "size-mismatch": "Size mismatch",
+        "content-mismatch": "Content mismatch",
+      }[kind] || "Integrity issue"
+    );
   }
 
   function renderIntegrityReport(report) {
@@ -154,7 +156,9 @@ if (api && section) {
           }
         }),
         actionButton("Delete imported copy", async (button) => {
-          if (!window.confirm(`Delete the imported copy of ${track.name}?`)) return;
+          if (!window.confirm(`Delete the imported copy of ${track.name}?`)) {
+            return;
+          }
           button.disabled = true;
           try {
             await api.removeTrack(track.id);
@@ -203,7 +207,7 @@ if (api && section) {
       return;
     }
 
-    void (async () => {
+    (async () => {
       try {
         let imported = 0;
         for (const file of files) {
@@ -220,11 +224,11 @@ if (api && section) {
       } catch (error) {
         setStatus(`Import failed: ${error?.message || error}`, "error");
       }
-    })();
+    })().catch((error) => console.error(error));
   });
 
   integrityButton.addEventListener("click", () => {
-    void (async () => {
+    (async () => {
       integrityButton.disabled = true;
       setStatus("Checking library integrity…", "busy");
       try {
@@ -235,10 +239,10 @@ if (api && section) {
       } finally {
         integrityButton.disabled = false;
       }
-    })();
+    })().catch((error) => console.error(error));
   });
 
   filterInput.addEventListener("input", renderTracks);
   refreshButton.addEventListener("click", () => void refreshLibrary());
-  void refreshLibrary();
+  refreshLibrary().catch((error) => console.error(error));
 }

@@ -43,12 +43,7 @@ function textFrame(id, value) {
 
 function id3v23(frames) {
   const body = bytes(...frames);
-  return bytes(
-    ascii("ID3"),
-    Uint8Array.of(3, 0, 0),
-    synchsafe(body.length),
-    body,
-  );
+  return bytes(ascii("ID3"), Uint8Array.of(3, 0, 0), synchsafe(body.length), body);
 }
 
 test("ID3v2.3 text metadata is parsed", () => {

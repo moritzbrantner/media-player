@@ -20,10 +20,7 @@ test("acceptance target is URL-addressable and defaults safely", () => {
 
 test("acceptance summary distinguishes pending, failed, and passed evidence", () => {
   assert.equal(summarizeAcceptance({}).status, "pending");
-  assert.deepEqual(
-    summarizeAcceptance({ metadata: true, play: false }).failed,
-    ["play"],
-  );
+  assert.deepEqual(summarizeAcceptance({ metadata: true, play: false }).failed, ["play"]);
 
   const passing = {
     metadata: true,

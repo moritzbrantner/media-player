@@ -1,3 +1,4 @@
+import { blueNoiseReorderUpcoming, normalizeBlueNoiseSettings } from "./blue-noise.js";
 import { readId3Metadata } from "./metadata.js";
 import {
   AUDIO_ACCEPT,
@@ -12,7 +13,6 @@ import {
   isMp3File,
   isSupportedAudioFile,
 } from "./player.js";
-import { blueNoiseReorderUpcoming, normalizeBlueNoiseSettings } from "./blue-noise.js";
 import { moveItem, nextIndex, previousIndex, removeItem } from "./queue.js";
 
 const STORAGE_VOLUME = "media-player.volume";
@@ -74,7 +74,9 @@ function makeId() {
 function readNumberSetting(key, fallback) {
   try {
     const stored = localStorage.getItem(key);
-    if (stored === null) return fallback;
+    if (stored === null) {
+      return fallback;
+    }
     const value = Number(stored);
     return Number.isFinite(value) ? value : fallback;
   } catch {
@@ -116,21 +118,29 @@ function resetTimeline() {
 }
 
 function revokeActiveUrls() {
-  if (audioObjectUrl) URL.revokeObjectURL(audioObjectUrl);
-  if (coverObjectUrl) URL.revokeObjectURL(coverObjectUrl);
+  if (audioObjectUrl) {
+    URL.revokeObjectURL(audioObjectUrl);
+  }
+  if (coverObjectUrl) {
+    URL.revokeObjectURL(coverObjectUrl);
+  }
   audioObjectUrl = null;
   coverObjectUrl = null;
 }
 
 function renderCover(item) {
-  if (coverObjectUrl) URL.revokeObjectURL(coverObjectUrl);
+  if (coverObjectUrl) {
+    URL.revokeObjectURL(coverObjectUrl);
+  }
   coverObjectUrl = null;
   coverArt.hidden = true;
   coverArt.removeAttribute("src");
   coverPlaceholder.hidden = false;
 
   const picture = item?.metadata?.picture;
-  if (!picture?.data?.length || !picture.mimeType?.startsWith("image/")) return;
+  if (!picture?.data?.length || !picture.mimeType?.startsWith("image/")) {
+    return;
+  }
 
   coverObjectUrl = URL.createObjectURL(new Blob([picture.data], { type: picture.mimeType }));
   coverArt.src = coverObjectUrl;
@@ -141,7 +151,9 @@ function renderCover(item) {
 
 function renderCurrentTrack() {
   const item = queue[currentIndex];
-  if (!item) return;
+  if (!item) {
+    return;
+  }
 
   trackTitle.textContent = displayTitle(item);
   trackArtist.textContent = item.metadata?.artist || "Unknown artist";
@@ -171,12 +183,16 @@ function renderQueue() {
   queue.forEach((item, index) => {
     const row = document.createElement("li");
     row.className = "queue-item";
-    if (index === currentIndex) row.dataset.active = "true";
+    if (index === currentIndex) {
+      row.dataset.active = "true";
+    }
 
     const select = queueButton(displayTitle(item), "queue-track", () => {
-      void loadTrack(index, { autoplay: true });
+      loadTrack(index, { autoplay: true }).catch((error) => console.error(error));
     });
-    if (index === currentIndex) select.setAttribute("aria-current", "true");
+    if (index === currentIndex) {
+      select.setAttribute("aria-current", "true");
+    }
 
     const subtitle = document.createElement("span");
     subtitle.className = "queue-subtitle";
@@ -188,7 +204,12 @@ function renderQueue() {
     actions.className = "queue-actions";
     actions.append(
       queueButton("↑", "icon-button", () => moveQueueItem(index, index - 1), index === 0),
-      queueButton("↓", "icon-button", () => moveQueueItem(index, index + 1), index === queue.length - 1),
+      queueButton(
+        "↓",
+        "icon-button",
+        () => moveQueueItem(index, index + 1),
+        index === queue.length - 1,
+      ),
       queueButton("Remove", "text-button", () => removeQueueItem(index)),
     );
 
@@ -216,7 +237,9 @@ function updateTransportAvailability() {
 
 function updateMediaSession() {
   const item = queue[currentIndex];
-  if (!item || !("mediaSession" in navigator)) return;
+  if (!item || !("mediaSession" in navigator)) {
+    return;
+  }
 
   const metadata = {
     title: displayTitle(item),
@@ -236,7 +259,9 @@ function updateMediaSession() {
 }
 
 function configureMediaActions() {
-  if (!("mediaSession" in navigator)) return;
+  if (!("mediaSession" in navigator)) {
+    return;
+  }
 
   const actions = {
     play: () => void startPlayback(),
@@ -246,7 +271,9 @@ function configureMediaActions() {
     seekbackward: (details) => seekBy(-(details.seekOffset || 10)),
     seekforward: (details) => seekBy(details.seekOffset || 10),
     seekto: (details) => {
-      if (Number.isFinite(details.seekTime)) audio.currentTime = details.seekTime;
+      if (Number.isFinite(details.seekTime)) {
+        audio.currentTime = details.seekTime;
+      }
     },
   };
 
@@ -279,8 +306,12 @@ function currentBlueNoiseSettings({ freshSeed = false } = {}) {
     seed: blueNoiseSeed.value,
   });
 
-  if (settings.seed) return settings;
-  if (freshSeed || !autoDjSessionSeed) autoDjSessionSeed = makeId();
+  if (settings.seed) {
+    return settings;
+  }
+  if (freshSeed || !autoDjSessionSeed) {
+    autoDjSessionSeed = makeId();
+  }
   return { ...settings, seed: autoDjSessionSeed };
 }
 
@@ -308,7 +339,9 @@ function persistBlueNoiseSettings() {
 
 async function hydrateMetadata(itemId) {
   const item = queue.find((candidate) => candidate.id === itemId);
-  if (!item) return;
+  if (!item) {
+    return;
+  }
 
   try {
     item.metadata = await readId3Metadata(item.file);
@@ -318,9 +351,13 @@ async function hydrateMetadata(itemId) {
   }
 
   const index = queue.findIndex((candidate) => candidate.id === itemId);
-  if (index < 0) return;
+  if (index < 0) {
+    return;
+  }
   renderQueue();
-  if (index === currentIndex) renderCurrentTrack();
+  if (index === currentIndex) {
+    renderCurrentTrack();
+  }
   return itemId;
 }
 
@@ -346,34 +383,49 @@ function addFiles(files) {
   }));
 
   queue.push(...items);
-  if (autoDjToggle.checked) rebalanceUpcomingQueue();
-  else renderQueue();
+  if (autoDjToggle.checked) {
+    rebalanceUpcomingQueue();
+  } else {
+    renderQueue();
+  }
 
   if (currentIndex < 0) {
-    void loadTrack(0, { autoplay: false });
+    loadTrack(0, { autoplay: false }).catch((error) => console.error(error));
   }
 
   const metadataTasks = [];
   for (const item of items) {
-    if (item.metadataStatus === "loading") metadataTasks.push(hydrateMetadata(item.id));
+    if (item.metadataStatus === "loading") {
+      metadataTasks.push(hydrateMetadata(item.id));
+    }
   }
 
   if (metadataTasks.length > 0) {
-    void Promise.all(metadataTasks).then((itemIds) => {
-      // Consult current policy and membership, not the state when reads started.
-      if (!autoDjToggle.checked) return;
-      const hydratedIds = new Set(itemIds);
-      if (queue.some((item) => hydratedIds.has(item.id))) rebalanceUpcomingQueue();
-    });
+    Promise.all(metadataTasks)
+      .then((itemIds) => {
+        // Consult current policy and membership, not the state when reads started.
+        if (!autoDjToggle.checked) {
+          return;
+        }
+        const hydratedIds = new Set(itemIds);
+        if (queue.some((item) => hydratedIds.has(item.id))) {
+          rebalanceUpcomingQueue();
+        }
+      })
+      .catch((error) => console.error(error));
   }
 }
 
 async function loadTrack(index, { autoplay = false } = {}) {
   const item = queue[index];
-  if (!item) return;
+  if (!item) {
+    return;
+  }
 
   pausePlayback();
-  if (audioObjectUrl) URL.revokeObjectURL(audioObjectUrl);
+  if (audioObjectUrl) {
+    URL.revokeObjectURL(audioObjectUrl);
+  }
   audioObjectUrl = item.sourceUrl ? null : URL.createObjectURL(item.file);
 
   currentIndex = index;
@@ -388,7 +440,9 @@ async function loadTrack(index, { autoplay = false } = {}) {
   renderCurrentTrack();
   renderQueue();
 
-  if (autoplay) await startPlayback();
+  if (autoplay) {
+    await startPlayback();
+  }
 }
 
 function pausePlayback() {
@@ -398,40 +452,59 @@ function pausePlayback() {
 }
 
 async function startPlayback() {
-  if (!queue[currentIndex] || !audio.src) return;
+  if (!queue[currentIndex] || !audio.src) {
+    return;
+  }
   const request = ++playbackRequest;
   try {
     await audio.play();
-    if (request === playbackRequest) setError();
+    if (request === playbackRequest) {
+      setError();
+    }
   } catch (error) {
-    if (request !== playbackRequest || error?.name === "AbortError") return;
+    if (request !== playbackRequest || error?.name === "AbortError") {
+      return;
+    }
     setError("Playback could not start on this device.");
   }
 }
 
 async function togglePlayback() {
-  if (!audio.src) return;
-  if (audio.paused) await startPlayback();
-  else pausePlayback();
+  if (!audio.src) {
+    return;
+  }
+  if (audio.paused) {
+    await startPlayback();
+  } else {
+    pausePlayback();
+  }
 }
 
 function seekBy(seconds) {
-  if (!audio.src || !Number.isFinite(audio.duration)) return;
+  if (!audio.src || !Number.isFinite(audio.duration)) {
+    return;
+  }
   audio.currentTime = clamp(audio.currentTime + seconds, 0, audio.duration);
 }
 
 async function goPrevious() {
   const index = previousIndex(queue.length, currentIndex);
-  if (index >= 0) await loadTrack(index, { autoplay: true });
+  if (index >= 0) {
+    await loadTrack(index, { autoplay: true });
+  }
 }
 
 async function goNext() {
   const index = nextIndex(queue.length, currentIndex);
-  if (index >= 0) await loadTrack(index, { autoplay: true });
+  if (index >= 0) {
+    await loadTrack(index, { autoplay: true });
+  }
 }
 
 function moveQueueItem(fromIndex, toIndex) {
-  if (toIndex < 0 || toIndex >= queue.length) return;
+  if (toIndex < 0 || toIndex >= queue.length) {
+    return;
+  }
   const activeId = queue[currentIndex]?.id;
   queue = moveItem(queue, fromIndex, toIndex);
   currentIndex = queue.findIndex((item) => item.id === activeId);
@@ -439,7 +512,9 @@ function moveQueueItem(fromIndex, toIndex) {
 }
 
 function removeQueueItem(index) {
-  if (index < 0 || index >= queue.length) return;
+  if (index < 0 || index >= queue.length) {
+    return;
+  }
 
   const wasPlaying = !audio.paused;
   const activeId = queue[currentIndex]?.id;
@@ -459,33 +534,43 @@ function removeQueueItem(index) {
 
   if (removingActive) {
     const replacementIndex = Math.min(index, queue.length - 1);
-    void loadTrack(replacementIndex, { autoplay: wasPlaying });
+    loadTrack(replacementIndex, { autoplay: wasPlaying }).catch((error) => console.error(error));
     return;
   }
 
   currentIndex = queue.findIndex((item) => item.id === activeId);
-  if (autoDjToggle.checked) rebalanceUpcomingQueue();
-  else renderQueue();
+  if (autoDjToggle.checked) {
+    rebalanceUpcomingQueue();
+  } else {
+    renderQueue();
+  }
 }
 
 window.addEventListener("media-player:add-native-track", (event) => {
   const item = event.detail?.item;
   const autoplay = Boolean(event.detail?.autoplay);
-  if (!item?.id || !item?.libraryTrackId || !item?.sourceUrl || !item?.file) return;
+  if (!item?.id || !item?.libraryTrackId || !item?.sourceUrl || !item?.file) {
+    return;
+  }
 
   let index = queue.findIndex((candidate) => candidate.id === item.id);
   if (index >= 0) {
     queue[index] = { ...queue[index], ...item };
   } else {
     queue.push(item);
-    if (autoDjToggle.checked) rebalanceUpcomingQueue();
-    else renderQueue();
+    if (autoDjToggle.checked) {
+      rebalanceUpcomingQueue();
+    } else {
+      renderQueue();
+    }
     index = queue.findIndex((candidate) => candidate.id === item.id);
   }
 
-  if (index < 0) return;
+  if (index < 0) {
+    return;
+  }
   if (currentIndex < 0 || autoplay) {
-    void loadTrack(index, { autoplay });
+    loadTrack(index, { autoplay }).catch((error) => console.error(error));
   } else {
     renderQueue();
   }
@@ -493,10 +578,14 @@ window.addEventListener("media-player:add-native-track", (event) => {
 
 window.addEventListener("media-player:remove-native-track", (event) => {
   const trackId = event.detail?.trackId;
-  if (!trackId) return;
+  if (!trackId) {
+    return;
+  }
 
   for (let index = queue.length - 1; index >= 0; index -= 1) {
-    if (queue[index]?.libraryTrackId === trackId) removeQueueItem(index);
+    if (queue[index]?.libraryTrackId === trackId) {
+      removeQueueItem(index);
+    }
   }
 });
 
@@ -533,26 +622,34 @@ randomizeQueueButton.addEventListener("click", () => rebalanceUpcomingQueue({ fr
 autoDjToggle.addEventListener("change", () => {
   writeSetting(STORAGE_AUTO_DJ, autoDjToggle.checked);
   autoDjSessionSeed = "";
-  if (autoDjToggle.checked) rebalanceUpcomingQueue({ freshSeed: true });
+  if (autoDjToggle.checked) {
+    rebalanceUpcomingQueue({ freshSeed: true });
+  }
 });
 
 for (const input of [blueNoiseSpacing, blueNoiseArtist, blueNoiseAlbum]) {
   input.addEventListener("input", renderBlueNoiseSettings);
   input.addEventListener("change", () => {
     persistBlueNoiseSettings();
-    if (autoDjToggle.checked) rebalanceUpcomingQueue();
+    if (autoDjToggle.checked) {
+      rebalanceUpcomingQueue();
+    }
   });
 }
 
 blueNoiseSeed.addEventListener("change", () => {
   persistBlueNoiseSettings();
   autoDjSessionSeed = "";
-  if (autoDjToggle.checked) rebalanceUpcomingQueue({ freshSeed: true });
+  if (autoDjToggle.checked) {
+    rebalanceUpcomingQueue({ freshSeed: true });
+  }
 });
 
 seek.addEventListener("input", () => {
   const requestedTime = Number(seek.value);
-  if (Number.isFinite(requestedTime)) audio.currentTime = requestedTime;
+  if (Number.isFinite(requestedTime)) {
+    audio.currentTime = requestedTime;
+  }
 });
 
 volume.addEventListener("input", () => {
@@ -586,7 +683,9 @@ audio.addEventListener("loadedmetadata", () => {
 });
 
 audio.addEventListener("durationchange", () => {
-  if (!Number.isFinite(audio.duration)) return;
+  if (!Number.isFinite(audio.duration)) {
+    return;
+  }
   seek.max = String(audio.duration);
   duration.textContent = formatTime(audio.duration);
 });
@@ -615,7 +714,7 @@ audio.addEventListener("ratechange", () => {
 audio.addEventListener("ended", () => {
   const index = nextIndex(queue.length, currentIndex);
   if (index >= 0) {
-    void loadTrack(index, { autoplay: true });
+    loadTrack(index, { autoplay: true }).catch((error) => console.error(error));
     return;
   }
 
@@ -630,11 +729,13 @@ audio.addEventListener("error", () => {
 
 document.addEventListener("keydown", (event) => {
   const tagName = event.target?.tagName;
-  if (["INPUT", "SELECT", "BUTTON", "TEXTAREA"].includes(tagName)) return;
+  if (["INPUT", "SELECT", "BUTTON", "TEXTAREA"].includes(tagName)) {
+    return;
+  }
 
   if (event.code === "Space") {
     event.preventDefault();
-    void togglePlayback();
+    togglePlayback().catch((error) => console.error(error));
   } else if (event.code === "ArrowLeft") {
     event.preventDefault();
     seekBy(-10);

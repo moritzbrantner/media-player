@@ -2,7 +2,7 @@ mod library;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let result = tauri::Builder::default()
         .manage(library::LibraryImportState::default())
         .setup(|app| {
             if let Err(error) = library::recover_library(app.handle()) {
@@ -20,6 +20,9 @@ pub fn run() {
             library::resolve_library_track,
             library::remove_library_track,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running media-player");
+        .run(tauri::generate_context!());
+    if let Err(error) = result {
+        eprintln!("error while running media-player: {error}");
+        std::process::exit(1);
+    }
 }

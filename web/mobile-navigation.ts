@@ -23,13 +23,19 @@ export function mobileViewUrl(locationLike, view) {
 
 export function resolveMobileView(requestedView, availableViews = MOBILE_VIEWS) {
   const available = MOBILE_VIEWS.filter((view) => availableViews.includes(view));
-  if (available.includes(requestedView)) return requestedView;
-  if (available.includes("library")) return "library";
+  if (available.includes(requestedView)) {
+    return requestedView;
+  }
+  if (available.includes("library")) {
+    return "library";
+  }
   return available[0] || "library";
 }
 
 export function setupMobileNavigation(doc = globalThis.document) {
-  if (!doc) return null;
+  if (!doc) {
+    return null;
+  }
 
   const nav = doc.querySelector("#mobile-view-nav");
   const player = doc.querySelector("#player");
@@ -38,7 +44,9 @@ export function setupMobileNavigation(doc = globalThis.document) {
     MOBILE_VIEWS.map((view) => [view, doc.querySelector(`[data-mobile-view-target="${view}"]`)]),
   );
 
-  if (!nav || !player || !queue || [...buttons.values()].some((button) => !button)) return null;
+  if (!nav || !player || !queue || [...buttons.values()].some((button) => !button)) {
+    return null;
+  }
 
   const viewWindow = doc.defaultView || globalThis.window;
   const locationLike = viewWindow?.location || globalThis.location;
@@ -49,8 +57,12 @@ export function setupMobileNavigation(doc = globalThis.document) {
 
   function availableViews() {
     const available = ["library"];
-    if (!player.hidden) available.push("now-playing");
-    if (!queue.hidden) available.push("queue");
+    if (!player.hidden) {
+      available.push("now-playing");
+    }
+    if (!queue.hidden) {
+      available.push("queue");
+    }
     return available;
   }
 
@@ -69,13 +81,18 @@ export function setupMobileNavigation(doc = globalThis.document) {
   }
 
   function navigate(view, { replace = false } = {}) {
-    if (!MOBILE_VIEWS.includes(view)) return sync();
+    if (!MOBILE_VIEWS.includes(view)) {
+      return sync();
+    }
     requestedView = view;
 
     if (historyLike && locationLike && mobileViewFromSearch(locationLike.search || "") !== view) {
       const url = mobileViewUrl(locationLike, view);
-      if (replace) historyLike.replaceState(historyLike.state ?? null, "", url);
-      else historyLike.pushState(historyLike.state ?? null, "", url);
+      if (replace) {
+        historyLike.replaceState(historyLike.state ?? null, "", url);
+      } else {
+        historyLike.pushState(historyLike.state ?? null, "", url);
+      }
     }
 
     return sync();
@@ -84,7 +101,9 @@ export function setupMobileNavigation(doc = globalThis.document) {
   const buttonHandlers = new Map();
   for (const [view, button] of buttons) {
     const handler = () => {
-      if (!button.disabled) navigate(view);
+      if (!button.disabled) {
+        navigate(view);
+      }
     };
     buttonHandlers.set(button, handler);
     button.addEventListener("click", handler);
@@ -97,7 +116,9 @@ export function setupMobileNavigation(doc = globalThis.document) {
 
   const handleNavigationEvent = (event) => {
     const view = event.detail?.view;
-    if (MOBILE_VIEWS.includes(view)) navigate(view);
+    if (MOBILE_VIEWS.includes(view)) {
+      navigate(view);
+    }
   };
 
   viewWindow?.addEventListener("popstate", handlePopState);
@@ -114,7 +135,9 @@ export function setupMobileNavigation(doc = globalThis.document) {
     sync,
     destroy() {
       observer?.disconnect();
-      for (const [button, handler] of buttonHandlers) button.removeEventListener("click", handler);
+      for (const [button, handler] of buttonHandlers) {
+        button.removeEventListener("click", handler);
+      }
       viewWindow?.removeEventListener("popstate", handlePopState);
       viewWindow?.removeEventListener(MOBILE_NAVIGATION_EVENT, handleNavigationEvent);
       nav.hidden = true;
@@ -123,4 +146,6 @@ export function setupMobileNavigation(doc = globalThis.document) {
   };
 }
 
-if (globalThis.document) setupMobileNavigation(globalThis.document);
+if (globalThis.document) {
+  setupMobileNavigation(globalThis.document);
+}
