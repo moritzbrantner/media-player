@@ -1,4 +1,5 @@
 const ID3_HEADER_LENGTH = 10;
+const DATA_LENGTH_INDICATOR_LENGTH = 4;
 const DEFAULT_READ_LIMIT = 1024 * 1024;
 
 function synchsafeInteger(bytes, offset, length = 4) {
@@ -195,7 +196,9 @@ export function parseId3Metadata(input) {
   const tagEnd = Math.min(bytes.length, ID3_HEADER_LENGTH + declaredSize);
   let body = bytes.slice(ID3_HEADER_LENGTH, tagEnd);
 
-  if ((flags & 0x80) !== 0) {
+  // ID3v2.4 frame sizes count the unsynchronised bytes, so its frames are decoded one by one below.
+  const unsynchronised = (flags & 0x80) !== 0;
+  if (unsynchronised && version !== 4) {
     body = removeUnsynchronisation(body);
   }
 
@@ -222,7 +225,16 @@ export function parseId3Metadata(input) {
       break;
     }
 
-    const payload = body.subarray(payloadStart, payloadEnd);
+    let payload = body.subarray(payloadStart, payloadEnd);
+    if (version === 4) {
+      const formatFlags = body[payloadStart - 1];
+      if ((formatFlags & 0x01) !== 0) {
+        payload = payload.subarray(DATA_LENGTH_INDICATOR_LENGTH);
+      }
+      if (unsynchronised || (formatFlags & 0x02) !== 0) {
+        payload = removeUnsynchronisation(payload);
+      }
+    }
     if (frameId === "TIT2" || frameId === "TT2") {
       metadata.title = decodeTextFrame(payload) || metadata.title;
     }

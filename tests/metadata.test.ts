@@ -77,6 +77,36 @@ test("ID3v2.3 attached picture is parsed without decoding the image", () => {
   assert.deepEqual(metadata.picture?.data, image);
 });
 
+test("ID3v2.4 unsynchronised frames keep the picture and the frames after it", () => {
+  const image = Uint8Array.of(0xff, 0xd8, 0xff, 0xe0, 0xff, 0x00, 0x12, 0xff, 0x00);
+  const storedImage = Uint8Array.from([
+    0xff, 0xd8, 0xff, 0x00, 0xe0, 0xff, 0x00, 0x00, 0x12, 0xff, 0x00, 0x00,
+  ]);
+  const picturePrefix = bytes(Uint8Array.of(3), ascii("image/jpeg"), Uint8Array.of(0, 3, 0));
+  const dataLength = synchsafe(picturePrefix.length + image.length);
+
+  for (const [tagFlags, frameFlags, indicator] of [
+    [0x80, 0x03, dataLength],
+    [0x80, 0x00, new Uint8Array()],
+    [0x00, 0x03, dataLength],
+  ]) {
+    const payload = bytes(indicator, picturePrefix, storedImage);
+    const picture = bytes(
+      ascii("APIC"),
+      synchsafe(payload.length),
+      Uint8Array.of(0, frameFlags),
+      payload,
+    );
+    const body = bytes(picture, textFrame("TIT2", "After the picture"));
+    const metadata = parseId3Metadata(
+      bytes(ascii("ID3"), Uint8Array.of(4, 0, tagFlags), synchsafe(body.length), body),
+    );
+
+    assert.deepEqual(metadata.picture?.data, image);
+    assert.equal(metadata.title, "After the picture");
+  }
+});
+
 test("invalid or missing ID3 tags return empty metadata", () => {
   assert.deepEqual(parseId3Metadata(new Uint8Array()), {
     title: null,
